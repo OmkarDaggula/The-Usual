@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Usual — A Thank You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Karla:ital,wght@0,400;0,500;0,600;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+/* ==== css/tokens.css ==== */
+/* ============================================================
+   DESIGN TOKENS
+   Extends the palette/type system from the original receipt
+   page so every later chapter feels like the same handwriting.
+   ============================================================ */
+:root{
+  /* --- carried over from the original receipt --- */
+  --ink: #2E1F14;
+  --ink-soft: #6B5844;
+  --paper: #FBF3E3;
+  --paper-shadow: #EFDFBE;
+  --amber: #C97B3D;
+  --amber-deep: #A85F28;
+  --teal: #3F7268;
+  --coral: #E38B72;
+  --gold: #D8A94E;
+  --bg-top: #2E1F14;
+  --bg-bottom: #4A3524;
+
+  /* --- new: sakura + daylight range for chapters 2+ --- */
+  --sakura: #F4C6CE;
+  --sakura-deep: #E39CAA;
+  --cream: #FFFCF6;
+  --cream-dim: #FBF3E3;
+  --sky: #CFE6EE;
+  --sky-deep: #9FC7D9;
+  --glass-bg: rgba(255,252,246,0.55);
+  --glass-border: rgba(255,255,255,0.6);
+  --night: #1B1330;
+  --night-deep: #0E0A1C;
+  --star: #FFE9B8;
+
+  /* --- type --- */
+  --font-display: 'Baloo 2', sans-serif;
+  --font-body: 'Karla', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+
+  /* --- motion --- */
+  --ease-soft: cubic-bezier(.22,.61,.36,1);
+  --ease-out-back: cubic-bezier(.34,1.56,.64,1);
+  --dur-fast: .22s;
+  --dur-med: .5s;
+  --dur-slow: 1.1s;
+
+  /* --- z-index scale, so chapters never fight each other --- */
+  --z-ambient: 0;
+  --z-content: 10;
+  --z-transition: 900;
+  --z-hud: 950;
+  --z-overlay: 1000;
+}
+
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  margin:0;
+  font-family:var(--font-body);
+  color:var(--ink);
+  overflow-x:hidden;
+}
+
+.hidden{ display:none !important; }
+.sr-only{
+  position:absolute; width:1px; height:1px;
+  padding:0; margin:-1px; overflow:hidden;
+  clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+
+/* focus visibility kept consistent across every chapter */
+:focus-visible{
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  html{ scroll-behavior:auto; }
+  *, *::before, *::after{
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==== css/chapters.css ==== */
+/* ============================================================
+   SHARED CHAPTER CHROME
+   The wipe/fade between chapters, and the persistent HUD
+   (mute + volume) that appears once Chapter 1 ends.
+   ============================================================ */
+
+.chapter{
+  position:relative;
+  min-height:100vh;
+  width:100%;
+}
+
+/* the white "curtain" used to transition between chapters */
+#curtain{
+  position:fixed; inset:0;
+  background:var(--cream);
+  z-index:var(--z-transition);
+  opacity:0;
+  pointer-events:none;
+  transition: opacity .9s var(--ease-soft);
+}
+#curtain.on{ opacity:1; pointer-events:all; }
+
+/* HUD: mute / volume, bottom-right, glassy */
+#hud{
+  position:fixed;
+  right:18px; bottom:18px;
+  z-index:var(--z-hud);
+  display:flex; align-items:center; gap:10px;
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+  border-radius:999px;
+  padding:8px 14px;
+  box-shadow: 0 10px 24px -12px rgba(46,31,20,.35);
+  opacity:0; transform:translateY(8px);
+  transition: opacity .6s ease, transform .6s ease;
+}
+#hud.show{ opacity:1; transform:none; }
+#hud button{
+  border:none; background:none; cursor:pointer;
+  font-size:16px; line-height:1; color:var(--ink);
+  width:22px; height:22px; display:flex; align-items:center; justify-content:center;
+}
+#hud input[type="range"]{
+  width:70px; accent-color: var(--amber);
+}
+#hud .chapter-tag{
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-soft);
+  letter-spacing:.08em; text-transform:uppercase; padding-left:6px;
+  border-left:1px solid var(--paper-shadow);
+}
+
+/* generic glass card, reused by later chapters */
+.glass-card{
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
+  border-radius:20px;
+  box-shadow: 0 24px 60px -24px rgba(46,31,20,.35);
+}
+
+/* typography helpers reused across chapters */
+.chapter-title{
+  font-family:var(--font-display);
+  font-weight:800;
+  color:var(--amber-deep);
+  letter-spacing:.01em;
+}
+.chapter-eyebrow{
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+}
+
+/* generic petal, reused in ambient layers from chapter 2 onward */
+.petal{
+  position:absolute;
+  width:14px; height:14px;
+  background: radial-gradient(circle at 30% 30%, var(--sakura), var(--sakura-deep));
+  border-radius: 70% 30% 70% 30%;
+  opacity:.85;
+  pointer-events:none;
+  will-change: transform;
+}
+
+/* shared "continue" button style, reused wherever a chapter ends
+   with a soft call-to-action (scrapbook, later chapters) */
+.btn-continue{
+  position:relative;
+  font-family:var(--font-display); font-weight:700; font-size:15px;
+  letter-spacing:.03em; color:var(--paper);
+  background: linear-gradient(135deg, var(--amber), var(--amber-deep));
+  border:none; border-radius:999px; padding:13px 28px;
+  cursor:pointer;
+  box-shadow: 0 12px 26px -10px rgba(168,95,40,.55);
+  transition: transform .3s var(--ease-out-back), box-shadow .3s ease;
+}
+.btn-continue:hover{ transform: translateY(-2px) scale(1.03); }
+.btn-continue:active{ transform: translateY(0) scale(.98); }
+
+/* skip-chapter link for keyboard/AT users, visually hidden until focused */
+.skip-link{
+  position:fixed; top:-60px; left:12px; z-index:1100;
+  background:var(--ink); color:var(--cream);
+  font-family:var(--font-mono); font-size:12px;
+  padding:8px 14px; border-radius:8px;
+  transition: top .2s ease;
+}
+.skip-link:focus{ top:12px; }
+
+/* ==== css/easter-eggs.css ==== */
+/* ============================================================
+   EASTER EGGS
+   Shared visual effects for hidden triggers: a full-screen
+   toast/flash, and a sweeping silhouette for the ninja gag.
+   ============================================================ */
+#egg-toast{
+  position:fixed;
+  left:50%; bottom:14%;
+  transform: translate(-50%, 10px);
+  z-index: 1200;
+  background: rgba(27,19,48,.92);
+  color: var(--cream);
+  border:1px solid rgba(255,233,184,.4);
+  border-radius:14px;
+  padding:14px 22px;
+  font-family:var(--font-display); font-weight:600; font-size:15px;
+  text-align:center;
+  max-width: 320px;
+  opacity:0;
+  pointer-events:none;
+  transition: opacity .35s ease, transform .35s ease;
+}
+#egg-toast.show{ opacity:1; transform: translate(-50%, 0); }
+
+.egg-emoji-burst{
+  position:fixed;
+  z-index:1150;
+  pointer-events:none;
+  font-size:28px;
+  animation: egg-float-up 1.6s ease-out forwards;
+}
+@keyframes egg-float-up{
+  0%{ opacity:0; transform: translateY(0) scale(.6) rotate(0deg); }
+  15%{ opacity:1; }
+  100%{ opacity:0; transform: translateY(-160px) scale(1.1) rotate(20deg); }
+}
+
+.egg-ninja{
+  position:fixed;
+  top: 40%;
+  left:-120px;
+  z-index:1150;
+  font-size:44px;
+  pointer-events:none;
+  animation: egg-dash 0.9s cubic-bezier(.55,0,.2,1) forwards;
+}
+@keyframes egg-dash{
+  0%{ left:-120px; transform: scaleX(1); }
+  100%{ left:110vw; transform: scaleX(1); }
+}
+
+.egg-bean{
+  position:fixed;
+  top:-30px;
+  z-index:1140;
+  pointer-events:none;
+  font-size:18px;
+  animation: egg-bean-fall linear forwards;
+}
+@keyframes egg-bean-fall{
+  0%{ transform: translateY(0) rotate(0deg); opacity:0; }
+  10%{ opacity:1; }
+  100%{ transform: translateY(110vh) rotate(340deg); opacity:.9; }
+}
+
+/* ==== css/chapter1-receipt.css ==== */
+/* ============================================================
+   CHAPTER 1 — THE RECEIPT
+   This is your original stylesheet, unchanged in substance.
+   Only additions: #chapter1 wrapper + the "One Last Thing" button.
+   ============================================================ */
+#chapter1{
+  min-height:100vh;
+  background: radial-gradient(ellipse at 50% -10%, #5b432f 0%, var(--bg-top) 45%, var(--bg-bottom) 100%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding: 64px 20px 100px;
+  position:relative;
+}
+
+.stage{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:56px;
+  flex-wrap:wrap;
+  width:100%;
+  max-width:900px;
+}
+
+.ambient{ position:fixed; inset:0; pointer-events:none; z-index:var(--z-ambient); }
+.sparkle{
+  position:absolute; width:4px; height:4px;
+  background:var(--gold); border-radius:50%; opacity:.55;
+  animation: twinkle 3.4s ease-in-out infinite;
+}
+.sparkle::before{
+  content:''; position:absolute; inset:-4px;
+  background:inherit; border-radius:50%; filter:blur(3px); opacity:.6;
+}
+@keyframes twinkle{
+  0%,100%{ opacity:.15; transform:scale(.7); }
+  50%{ opacity:.8; transform:scale(1.3); }
+}
+
+.receipt{
+  position:relative; z-index:1;
+  width:100%; max-width:440px;
+  background:var(--paper); color:var(--ink);
+  padding: 46px 34px 40px;
+  transform: rotate(-0.6deg);
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,.55), 0 2px 0 var(--paper-shadow) inset;
+}
+.receipt::before, .receipt::after{
+  content:''; position:absolute; left:0; right:0; height:14px;
+  background: radial-gradient(circle at 8px 50%, transparent 7px, var(--paper) 7.5px) repeat-x;
+  background-size:16px 14px;
+}
+.receipt::before{ top:-1px; background-color:transparent; transform: translateY(-100%); }
+.receipt::after{ bottom:-1px; transform: translateY(100%) rotate(180deg); }
+
+.eyebrow{
+  font-family:var(--font-mono); font-size:11px; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--ink-soft); text-align:center; margin:0 0 6px;
+}
+h1{
+  font-family:var(--font-display); font-weight:800;
+  font-size:clamp(34px,8vw,44px); text-align:center;
+  margin:0 0 4px; letter-spacing:.01em; color:var(--amber-deep);
+}
+.subline{
+  text-align:center; font-family:var(--font-mono); font-size:11.5px;
+  color:var(--ink-soft); margin:0 0 26px; letter-spacing:.04em;
+}
+
+.cup-wrap{ display:flex; justify-content:center; margin:0 0 22px; }
+.steam{ transform-origin:bottom center; animation: rise 3.6s ease-in-out infinite; opacity:.85; }
+.steam.s2{ animation-delay:.5s; }
+.steam.s3{ animation-delay:1.05s; }
+@keyframes rise{
+  0%{ transform:translateY(0) scale(1); opacity:0; }
+  15%{ opacity:.8; } 70%{ opacity:.5; }
+  100%{ transform:translateY(-22px) scale(1.15); opacity:0; }
+}
+
+.dashed{ border:none; border-top:2px dashed var(--paper-shadow); margin: 22px 0; }
+
+.letter p{ font-size:15.5px; line-height:1.75; margin:0 0 16px; color:var(--ink); }
+.letter p:first-of-type::first-letter{
+  font-family:var(--font-display); font-size:2.6em; font-weight:700;
+  color:var(--amber); float:left; line-height:.8; padding-right:6px; padding-top:4px;
+}
+
+.items{ font-family:var(--font-mono); font-size:12.5px; margin:24px 0 0; }
+.items-title{
+  text-align:center; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--ink-soft); font-size:11px; margin-bottom:14px;
+}
+.item-row{ display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; margin-bottom:10px; color:var(--ink); }
+.item-row .label{ flex:1 1 auto; min-width:150px; white-space:normal; line-height:1.5; }
+.item-row .fill{ flex:1 1 20px; min-width:12px; border-bottom:1px dotted var(--paper-shadow); transform:translateY(-3px); }
+.item-row .qty{ flex-shrink:0; color:var(--teal); font-weight:700; }
+.order-row .label{ flex-basis:100%; min-width:100%; margin-bottom:4px; }
+.order-row .fill{ display:none; }
+
+.total-row{
+  display:flex; justify-content:space-between; margin-top:18px; padding-top:14px;
+  border-top:2px solid var(--ink); font-family:var(--font-mono); font-weight:700; font-size:13.5px;
+}
+.total-row span:last-child{ color:var(--amber-deep); }
+
+.signoff{ margin-top:30px; text-align:right; font-family:var(--font-display); font-size:20px; color:var(--ink); }
+.signoff .role{ display:block; font-family:var(--font-mono); font-size:11px; color:var(--ink-soft); margin-top:2px; }
+
+.barcode{ display:flex; justify-content:center; gap:2px; margin:32px 0 8px; height:34px; align-items:flex-end; }
+.barcode span{ width:2px; background:var(--ink); opacity:.75; }
+.barcode-label{
+  text-align:center; font-family:var(--font-mono); font-size:9.5px;
+  letter-spacing:.12em; color:var(--ink-soft); text-transform:uppercase;
+}
+
+.reveal{ opacity:0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.in{ opacity:1; transform:none; }
+
+footer.note{
+  max-width:440px; text-align:center; margin-top:22px; color:#c9b79b;
+  font-family:var(--font-mono); font-size:11px; letter-spacing:.04em; position:relative; z-index:1;
+}
+
+.gate{
+  position:relative; z-index:1; width:100%; max-width:440px;
+  background:var(--paper); color:var(--ink); padding: 52px 34px; text-align:center;
+  transform: rotate(-0.6deg); box-shadow: 0 30px 60px -20px rgba(0,0,0,.55), 0 2px 0 var(--paper-shadow) inset;
+}
+.gate .eyebrow{ margin-bottom:10px; }
+.gate h1{ margin-bottom:10px; }
+.gate p.gate-copy{ font-size:14.5px; color:var(--ink-soft); line-height:1.6; margin:0 0 26px; }
+.gate form{ display:flex; flex-direction:column; gap:12px; }
+.gate input{
+  font-family:var(--font-mono); font-size:15px; text-align:center; padding:13px 14px;
+  border:2px dashed var(--paper-shadow); background:#fffdf8; color:var(--ink);
+  border-radius:6px; outline:none;
+}
+.gate input:focus{ border-color:var(--amber); }
+.gate button{
+  font-family:var(--font-display); font-weight:700; font-size:16px; letter-spacing:.02em;
+  padding:13px 14px; border:none; border-radius:6px; background:var(--amber); color:#fffdf8;
+  cursor:pointer; transition: background .2s ease, transform .2s ease;
+}
+.gate button:hover{ background:var(--amber-deep); }
+.gate button:active{ transform:scale(.98); }
+.gate .error{ font-family:var(--font-mono); font-size:12px; color:#B4483A; min-height:16px; margin:0; }
+
+.avatar-wrap{ display:flex; justify-content:center; margin: 2px 0 20px; }
+.avatar-wrap svg{ filter: drop-shadow(0 3px 6px rgba(0,0,0,.15)); }
+
+.companion{ position:relative; z-index:1; width:230px; perspective: 800px; }
+.companion-card{
+  position:relative; background:var(--paper); padding:18px 18px 22px; border-radius:4px;
+  box-shadow: 0 26px 50px -18px rgba(0,0,0,.55); transform: rotate(1.2deg);
+  transform-style: preserve-3d; transition: transform .15s ease-out;
+}
+.companion-bob{ animation: bob 5s ease-in-out infinite; }
+.companion-figure{ display:block; width:100%; height:auto; }
+.companion-photo{
+  display:block; width:100%; height:260px; object-fit:cover;
+  object-position: top center; border-radius:6px;
+}
+.companion-caption{
+  margin:12px 0 0; text-align:center; font-family:var(--font-mono);
+  font-size:10.5px; letter-spacing:.06em; color:var(--ink-soft); text-transform:uppercase;
+}
+@keyframes bob{ 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-10px); } }
+.hair-strand{ transform-origin: 110px 40px; animation: sway 4.2s ease-in-out infinite; }
+.hair-strand.h2{ animation-delay:.4s; }
+@keyframes sway{ 0%,100%{ transform: rotate(-1deg); } 50%{ transform: rotate(1.2deg); } }
+.blink{ animation: blink 5.5s ease-in-out infinite; transform-origin: center; }
+@keyframes blink{ 0%, 92%, 100%{ transform: scaleY(1); } 95%{ transform: scaleY(0.12); } }
+.companion-sparkle{ animation: cSparkle 2.6s ease-in-out infinite; }
+.companion-sparkle.cs2{ animation-delay:.9s; }
+@keyframes cSparkle{
+  0%,100%{ opacity:.2; transform: scale(.7) translateY(0); }
+  50%{ opacity:1; transform: scale(1.15) translateY(-4px); }
+}
+
+/* --- NEW: the button that starts the rest of the story --- */
+.one-last-thing{
+  display:flex; justify-content:center; margin-top:34px;
+  opacity:0; transform:translateY(10px);
+  transition: opacity 1s ease .3s, transform 1s ease .3s;
+}
+.one-last-thing.show{ opacity:1; transform:none; }
+.one-last-thing button{
+  position:relative;
+  font-family:var(--font-display); font-weight:700; font-size:15px;
+  letter-spacing:.03em; color:var(--paper);
+  background: linear-gradient(135deg, var(--amber), var(--amber-deep));
+  border:none; border-radius:999px; padding:14px 30px;
+  cursor:pointer; overflow:hidden;
+  box-shadow: 0 12px 26px -10px rgba(168,95,40,.65);
+  transition: transform .3s var(--ease-out-back), box-shadow .3s ease;
+}
+.one-last-thing button:hover{
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 16px 32px -8px rgba(168,95,40,.75);
+}
+.one-last-thing button:active{ transform: translateY(0) scale(.98); }
+.one-last-thing button::after{
+  content:''; position:absolute; inset:0; border-radius:inherit;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.5), transparent 60%);
+  opacity:0; transition: opacity .3s ease;
+}
+.one-last-thing button:hover::after{ opacity:1; }
+
+@media (max-width:840px){ .companion{ width:180px; order:2; } }
+@media (max-width:480px){ .receipt{ padding:38px 22px 34px; } }
+@media (prefers-reduced-motion: reduce){
+  .companion-card{ animation:none; }
+  .hair-strand, .blink, .companion-sparkle{ animation:none !important; }
+}
+
+/* ==== css/chapter10-timeline.css ==== */
+/* ============================================================
+   CHAPTER 10 — TIMELINE
+   A horizontally-scrolling journey. A line beneath the
+   milestones fills in proportionally to scroll position.
+   ============================================================ */
+#chapter10{
+  min-height:100vh;
+  background: linear-gradient(180deg, var(--cream-dim) 0%, #F1E2C4 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding: 60px 0;
+  gap:20px;
+}
+
+.timeline-heading{ text-align:center; padding:0 20px; }
+.timeline-hint{
+  font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+  text-align:center;
+}
+
+.timeline-viewport{
+  width:100%;
+  max-width:900px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width: thin;
+  padding: 20px 0 30px;
+}
+
+.timeline-track{
+  position:relative;
+  display:flex;
+  gap: 90px;
+  padding: 40px 60px;
+  width:max-content;
+}
+
+.timeline-line-bg{
+  position:absolute;
+  left:0; right:0; top:50%;
+  height:3px;
+  background: var(--paper-shadow);
+  transform: translateY(-50%);
+  border-radius:2px;
+}
+.timeline-line-fill{
+  position:absolute;
+  left:0; top:50%;
+  height:3px;
+  width:0%;
+  background: linear-gradient(90deg, var(--amber), var(--gold));
+  transform: translateY(-50%);
+  border-radius:2px;
+  transition: width .15s linear;
+}
+
+.timeline-stop{
+  position:relative;
+  width:160px;
+  display:flex; flex-direction:column; align-items:center;
+  text-align:center;
+  gap:10px;
+}
+.timeline-dot{
+  width:20px; height:20px;
+  border-radius:50%;
+  background:var(--paper);
+  border:3px solid var(--paper-shadow);
+  transition: border-color .4s ease, background .4s ease, transform .4s var(--ease-out-back);
+  z-index:1;
+}
+.timeline-stop.lit .timeline-dot{
+  border-color: var(--amber);
+  background: var(--gold);
+  transform: scale(1.15);
+}
+.timeline-emoji{ font-size:24px; }
+.timeline-label{
+  font-family:var(--font-display); font-weight:700; font-size:14px; color:var(--amber-deep);
+}
+.timeline-desc{
+  font-family:var(--font-mono); font-size:10.5px; color:var(--ink-soft); line-height:1.5;
+}
+
+.timeline-continue{
+  opacity:0; transform:translateY(8px);
+  transition: opacity .7s ease, transform .7s ease;
+}
+.timeline-continue.show{ opacity:1; transform:none; }
+
+@media (max-width:600px){
+  .timeline-track{ gap:56px; padding:40px 30px; }
+  .timeline-stop{ width:120px; }
+}
+
+
+</style>
+</head>
+<body>
+
+<a href="#app" class="skip-link">Skip to content</a>
+
+<div id="curtain"></div>
+
+<div id="hud">
+  <button id="hud-mute" aria-label="Mute music">🔊</button>
+  <input id="hud-volume" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="Music volume">
+  <span class="chapter-tag">Ch. 1</span>
+</div>
+
+<main id="app">
+
+  <section id="chapter1" class="chapter">
+    <div class="ambient" id="ambient"></div>
+
+    <div class="stage">
+      <main>
+        <section class="gate" id="gate">
+          <p class="eyebrow">Morning Shift · Corner Counter</p>
+          <h1>The Usual</h1>
+          <p class="gate-copy">Type your name to open your receipt.</p>
+          <form id="gate-form">
+            <input id="name-input" type="text" placeholder="Your first name" autocomplete="off">
+            <button type="submit">Open my order</button>
+            <p class="error" id="gate-error"></p>
+          </form>
+        </section>
+
+        <section class="receipt hidden" id="receipt">
+          <p class="eyebrow">Morning Shift · Corner Counter</p>
+          <h1>The Usual</h1>
+          <p class="subline">A REPLY, THREE MONTHS IN</p>
+
+          <div class="cup-wrap">
+            <svg width="88" height="88" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path class="steam s1" d="M32 30c-3-6 3-8 1-14" stroke="#C9B79B" stroke-width="2.5" stroke-linecap="round"/>
+              <path class="steam s2" d="M44 30c-3-6 3-8 1-14" stroke="#C9B79B" stroke-width="2.5" stroke-linecap="round"/>
+              <path class="steam s3" d="M56 30c-3-6 3-8 1-14" stroke="#C9B79B" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M22 36h44l-4 28a8 8 0 0 1-8 7H34a8 8 0 0 1-8-7l-4-28Z" fill="#C97B3D"/>
+              <path d="M22 36h44l-1.2 8H23.2L22 36Z" fill="#A85F28"/>
+              <path d="M66 40c8-2 12 4 10 10-2 5-8 7-13 5" stroke="#A85F28" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="44" cy="36" rx="22" ry="4" fill="#3F7268"/>
+            </svg>
+          </div>
+
+          <div class="avatar-wrap reveal" id="avatar-wrap"></div>
+
+          <hr class="dashed">
+
+          <div class="items reveal" style="margin-top:0;">
+            <p class="items-title">— your usual —</p>
+            <div class="item-row order-row"><span class="label" id="order-label">your order</span><span class="fill"></span><span class="qty">×1</span></div>
+          </div>
+
+          <hr class="dashed">
+
+          <div class="letter">
+            <p class="reveal" id="greeting">Hi,</p>
+            <p class="reveal">
+              Three months of your order sitting on the counter before you even
+              finished asking — the same corner, the same good morning — and
+              somewhere in there it stopped being a shift and started being a
+              routine I actually looked forward to.
+            </p>
+            <p class="reveal" id="personal-line"></p>
+            <p class="reveal">
+              So thank you — for the letter, for the chocolate I definitely
+              didn't share with anyone, and for the good luck wishes for grad
+              school. I'm taking all of it with me.
+            </p>
+            <p class="reveal">
+              Wherever the next few years take me, some part of it started
+              right here, at this counter, with you and your usual order.
+            </p>
+          </div>
+
+          <div class="items reveal">
+            <p class="items-title">— what you gave me —</p>
+            <div class="item-row"><span class="label">Your name, remembered</span><span class="fill"></span><span class="qty">×1</span></div>
+            <div class="item-row"><span class="label">Good mornings</span><span class="fill"></span><span class="qty">×∞</span></div>
+            <div class="item-row"><span class="label">Chocolate</span><span class="fill"></span><span class="qty">×1</span></div>
+            <div class="item-row"><span class="label">A reason to smile early</span><span class="fill"></span><span class="qty">×daily</span></div>
+            <div class="item-row"><span class="label">Good luck, for the road ahead</span><span class="fill"></span><span class="qty">×1</span></div>
+            <div class="total-row"><span>Total</span><span>more than I can ring up</span></div>
+          </div>
+
+          <p class="signoff reveal">— Venom
+            <span class="role">your regular behind the counter</span>
+          </p>
+
+          <div class="barcode" aria-hidden="true" id="barcode"></div>
+          <p class="barcode-label">thank you for coming back, again and again</p>
+
+          <!-- NEW: launches the rest of the experience -->
+          <div class="one-last-thing" id="one-last-thing">
+            <button type="button">One Last Thing…</button>
+          </div>
+        </section>
+      </main>
+
+      <div class="companion hidden" id="companion">
+        <div class="companion-bob">
+        <div class="companion-card" id="companion-card">
+          <img class="companion-figure companion-photo" id="companion-img" src="assets/allie.png" alt="Illustrated portrait">
+          <div class="companion-sparkle" style="position:absolute; top:14px; right:22px; width:6px; height:6px; background:var(--gold); border-radius:50%;"></div>
+          <div class="companion-sparkle cs2" style="position:absolute; top:40px; right:10px; width:4px; height:4px; background:var(--gold); border-radius:50%;"></div>
+          <p class="companion-caption" id="companion-caption">the corner table regular</p>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="note">made with the same care as your morning order</footer>
+  </section>
+
+
+  <section id="chapter10" class="chapter hidden">
+    <div class="timeline-heading">
+      <p class="chapter-eyebrow">Chapter Ten</p>
+      <h2 class="chapter-title">How We Got Here</h2>
+      <p class="timeline-hint">scroll to travel through it →</p>
+    </div>
+
+    <div class="timeline-viewport">
+      <div class="timeline-track">
+        <div class="timeline-line-bg"></div>
+        <div class="timeline-line-fill"></div>
+      </div>
+    </div>
+
+    <div class="timeline-continue">
+      <button type="button" class="btn-continue">That's it 💛</button>
+    </div>
+  </section>
+
+
+
+</main>
+
+<script>
+// ==== js/engine.js ====
+// ============================================================
+// CHAPTER ENGINE
+// A tiny state machine. Each chapter is registered with an
+// `enter(container)` and optional `exit()`. The engine handles
+// the curtain wipe between them and tells the MusicManager
+// which mood to crossfade into.
+// ============================================================
+
+const prefersReducedMotion =
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+class ChapterEngine {
+  constructor() {
+    this.chapters = new Map();   // id -> { mount, mood, label, enter, exit }
+    this.order = [];
+    this.currentIndex = -1;
+    this.curtain = document.getElementById('curtain');
+    this.root = document.getElementById('app');
+    this.music = null; // set by main.js
+    this.hudTag = document.querySelector('#hud .chapter-tag');
+  }
+
+  register(id, config) {
+    this.chapters.set(id, config);
+    this.order.push(id);
+  }
+
+  setMusicManager(mgr) { this.music = mgr; }
+
+  async goTo(id, { skipCurtain = false } = {}) {
+    const config = this.chapters.get(id);
+    if (!config) { console.warn('Unknown chapter', id); return; }
+
+    const prevId = this.order[this.currentIndex];
+    const prevConfig = prevId ? this.chapters.get(prevId) : null;
+
+    if (!skipCurtain) {
+      this.curtain.classList.add('on');
+      await wait(prefersReducedMotion ? 50 : 700);
+    }
+
+    if (prevConfig?.exit) prevConfig.exit();
+    // Hide all mounted chapter sections, show the target one
+    document.querySelectorAll('.chapter').forEach(el => el.classList.add('hidden'));
+    const section = document.getElementById(config.mount);
+    if (section) section.classList.remove('hidden');
+
+    if (config.enter) await config.enter(section);
+
+    if (this.music && config.mood) this.music.crossfadeTo(config.mood);
+    if (this.hudTag) this.hudTag.textContent = config.label || id;
+
+    this.currentIndex = this.order.indexOf(id);
+
+    if (!skipCurtain) {
+      await wait(50);
+      this.curtain.classList.remove('on');
+    }
+
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    this._save(id);
+  }
+
+  _save(id) {
+    try { localStorage.setItem('story:lastChapter', id); } catch (e) { /* ignore */ }
+  }
+
+  restore() {
+    try { return localStorage.getItem('story:lastChapter'); } catch (e) { return null; }
+  }
+}
+
+function wait(ms) {
+  return new Promise(res => setTimeout(res, ms));
+}
+
+const engine = new ChapterEngine();
+
+// ==== js/audio.js ====
+// ============================================================
+// MUSIC MANAGER
+// No licensed audio files ship with this project, so each
+// chapter mood is a small generative pad built from oscillators
+// + a slow LFO + noise-shaped "vinyl" texture, entirely in
+// Web Audio. It's intentionally soft — this is a bed, not a song.
+// Swap `useSynth = false` and point MOODS[x].src at a real mp3
+// later if you'd rather license/record actual tracks.
+// ============================================================
+
+const MOODS = {
+  morning:  { chord: [220.00, 277.18, 329.63], tempo: 0.06, filter: 900,  gain: 0.05 }, // cozy coffee-shop, A major-ish
+  cozy:     { chord: [196.00, 246.94, 293.66], tempo: 0.05, filter: 700,  gain: 0.045 },
+  lofi:     { chord: [174.61, 220.00, 261.63], tempo: 0.09, filter: 650,  gain: 0.05 },
+  hopeful:  { chord: [261.63, 329.63, 392.00], tempo: 0.07, filter: 1200, gain: 0.055 },
+  adventure:{ chord: [293.66, 369.99, 440.00], tempo: 0.1,  filter: 1500, gain: 0.06 },
+  anime:    { chord: [329.63, 415.30, 493.88], tempo: 0.12, filter: 1800, gain: 0.06 },
+  night:    { chord: [196.00, 233.08, 293.66], tempo: 0.04, filter: 500,  gain: 0.04 },
+  credits:  { chord: [220.00, 277.18, 349.23], tempo: 0.05, filter: 1000, gain: 0.05 },
+};
+
+class MusicManager {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.current = null;
+    this.muted = false;
+    this.userVolume = 0.6;
+    this._voices = [];
+  }
+
+  _ensureCtx() {
+    if (this.ctx) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new Ctx();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : this.userVolume;
+    this.master.connect(this.ctx.destination);
+  }
+
+  /** Must be called from a user gesture (click) to satisfy autoplay policies. */
+  unlock() {
+    this._ensureCtx();
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  }
+
+  setVolume(v) {
+    this.userVolume = Math.max(0, Math.min(1, v));
+    if (this.master) {
+      this.master.gain.linearRampToValueAtTime(
+        this.muted ? 0 : this.userVolume,
+        this.ctx.currentTime + 0.2
+      );
+    }
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.master) {
+      this.master.gain.linearRampToValueAtTime(
+        this.muted ? 0 : this.userVolume,
+        this.ctx.currentTime + 0.2
+      );
+    }
+    return this.muted;
+  }
+
+  crossfadeTo(moodName) {
+    if (!MOODS[moodName] || moodName === this.current) return;
+    this._ensureCtx();
+    const mood = MOODS[moodName];
+    const now = this.ctx.currentTime;
+
+    // fade out old voices
+    const oldVoices = this._voices;
+    oldVoices.forEach(v => {
+      v.gain.gain.cancelScheduledValues(now);
+      v.gain.gain.setValueAtTime(v.gain.gain.value, now);
+      v.gain.gain.linearRampToValueAtTime(0, now + 2.2);
+      setTimeout(() => { try { v.osc.stop(); v.lfo.stop(); } catch (e) {} }, 2400);
+    });
+
+    // build new voices: one oscillator per chord tone, slow filter LFO
+    this._voices = mood.chord.map((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      osc.frequency.value = freq;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = mood.filter;
+      filter.Q.value = 0.7;
+
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0;
+
+      const lfo = this.ctx.createOscillator();
+      lfo.frequency.value = mood.tempo + i * 0.01;
+      const lfoGain = this.ctx.createGain();
+      lfoGain.gain.value = mood.filter * 0.25;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.master);
+
+      osc.start();
+      lfo.start();
+      gain.gain.linearRampToValueAtTime(mood.gain / (i + 1), now + 2.5);
+
+      return { osc, lfo, gain, filter };
+    });
+
+    this.current = moodName;
+  }
+
+  stopAll() {
+    this._voices.forEach(v => { try { v.osc.stop(); v.lfo.stop(); } catch (e) {} });
+    this._voices = [];
+    this.current = null;
+  }
+
+  /** Short one-shot UI sound (click / unlock / page turn) synthesized on the fly. */
+  playCue(type = 'click') {
+    this._ensureCtx();
+    const now = this.ctx.currentTime;
+    const g = this.ctx.createGain();
+    g.connect(this.master);
+
+    if (type === 'click') {
+      const o = this.ctx.createOscillator();
+      o.type = 'sine'; o.frequency.setValueAtTime(880, now);
+      o.frequency.exponentialRampToValueAtTime(660, now + 0.08);
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      o.connect(g); o.start(now); o.stop(now + 0.13);
+    } else if (type === 'page') {
+      const bufferSize = this.ctx.sampleRate * 0.25;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize) * 0.3;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'highpass'; filt.frequency.value = 800;
+      g.gain.value = 0.35;
+      src.connect(filt); filt.connect(g);
+      src.start(now);
+    } else if (type === 'unlock') {
+      [523.25, 659.25, 783.99].forEach((f, i) => {
+        const o = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        og.gain.setValueAtTime(0.001, now + i * 0.08);
+        og.gain.linearRampToValueAtTime(0.14, now + i * 0.08 + 0.02);
+        og.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.5);
+        o.connect(og); og.connect(this.master);
+        o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.55);
+      });
+    }
+  }
+}
+
+// ==== js/particles.js ====
+// ============================================================
+// PARTICLE SYSTEM
+// Two reusable emitters: sparkles (static-ish twinkle field,
+// used behind Chapter 1) and petals (falling, used from
+// Chapter 2 onward). Both respect prefers-reduced-motion by
+// emitting a static, sparse, non-animated field instead.
+// ============================================================
+
+function spawnSparkles(container, count = 18) {
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.top = Math.random() * 100 + 'vh';
+    if (!prefersReducedMotion) s.style.animationDelay = Math.random() * 3 + 's';
+    else s.style.animation = 'none';
+    container.appendChild(s);
+  }
+}
+
+/**
+ * Falling sakura petals. Returns a stop() function.
+ * If prefersReducedMotion, renders a few static petals instead of animating.
+ */
+function spawnPetals(container, { count = 14, continuous = false } = {}) {
+  let stopped = false;
+  const active = [];
+
+  function makePetal() {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    const startX = Math.random() * 100;
+    const size = 10 + Math.random() * 10;
+    p.style.width = p.style.height = size + 'px';
+    p.style.left = startX + 'vw';
+    p.style.top = '-20px';
+    p.style.transform = `rotate(${Math.random() * 360}deg)`;
+    container.appendChild(p);
+    active.push(p);
+
+    if (prefersReducedMotion) {
+      p.style.top = Math.random() * 80 + 'vh';
+      return;
+    }
+
+    const duration = 8000 + Math.random() * 6000;
+    const drift = (Math.random() - 0.5) * 200;
+    const start = performance.now();
+
+    function frame(now) {
+      if (stopped) return;
+      const t = (now - start) / duration;
+      if (t >= 1) {
+        p.remove();
+        const idx = active.indexOf(p);
+        if (idx > -1) active.splice(idx, 1);
+        if (continuous && !stopped) makePetal();
+        return;
+      }
+      const y = t * (window.innerHeight + 40) - 20;
+      const x = startX * (window.innerWidth / 100) + Math.sin(t * Math.PI * 2) * 30 + drift * t;
+      const rot = t * 360;
+      p.style.transform = `translate(${x - (startX * window.innerWidth / 100)}px, ${y}px) rotate(${rot}deg)`;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => { if (!stopped) makePetal(); }, i * (continuous ? 900 : 300));
+  }
+
+  return function stop() {
+    stopped = true;
+    active.forEach(p => p.remove());
+  };
+}
+
+/** Small celebratory burst, used by achievements later. */
+function spawnBurst(x, y, container, colorVar = '--gold') {
+  const color = getComputedStyle(document.documentElement).getPropertyValue(colorVar).trim();
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement('div');
+    p.style.position = 'absolute';
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    p.style.width = p.style.height = '5px';
+    p.style.borderRadius = '50%';
+    p.style.background = color || '#D8A94E';
+    p.style.pointerEvents = 'none';
+    container.appendChild(p);
+    const angle = (Math.PI * 2 * i) / 14;
+    const dist = 40 + Math.random() * 40;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+    p.animate(
+      [
+        { transform: 'translate(0,0)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px)`, opacity: 0 }
+      ],
+      { duration: 700 + Math.random() * 300, easing: 'cubic-bezier(.22,.61,.36,1)' }
+    ).onfinish = () => p.remove();
+  }
+}
+
+// ==== js/easter-eggs.js ====
+// ============================================================
+// EASTER EGGS
+// A single global keydown listener drives all of the typed
+// secrets (works anywhere in the page, not just in a focused
+// input) plus the Konami code. The coffee-cup click counter is
+// wired separately from Chapter 1 since it needs a real element.
+//
+// EDIT: swap the friend's name check to a hardcoded string if
+// you'd rather not rely on what they typed into the name gate.
+// ============================================================
+
+let toastTimer = null;
+
+function showEggToast(text, duration = 2600) {
+  let toast = document.getElementById('egg-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'egg-toast';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+function emojiBurst(emojis, count = 12) {
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'egg-emoji-burst';
+      el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      el.style.left = (10 + Math.random() * 80) + 'vw';
+      el.style.top = (40 + Math.random() * 30) + 'vh';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1700);
+    }, i * 90);
+  }
+}
+
+function ninjaDash() {
+  const el = document.createElement('div');
+  el.className = 'egg-ninja';
+  el.textContent = '🥷';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+function coffeeBeanRain(duration = 2400) {
+  const start = performance.now();
+  function spawnOne() {
+    const el = document.createElement('div');
+    el.className = 'egg-bean';
+    el.textContent = '☕';
+    el.style.left = Math.random() * 100 + 'vw';
+    const fall = 2200 + Math.random() * 1200;
+    el.style.animationDuration = fall + 'ms';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), fall + 100);
+  }
+  const interval = setInterval(() => {
+    if (performance.now() - start > duration) { clearInterval(interval); return; }
+    spawnOne();
+  }, 140);
+}
+
+const KONAMI = [
+  'ArrowUp','ArrowUp','ArrowDown','ArrowDown',
+  'ArrowLeft','ArrowRight','ArrowLeft','ArrowRight',
+  'KeyB','KeyA'
+];
+
+function initGlobalEasterEggs({ music }) {
+  let typedBuffer = '';
+  let konamiProgress = [];
+  let frierenActive = false;
+
+  function friendName() {
+    try { return (localStorage.getItem('story:name') || '').toLowerCase().replace(/\s+/g, ''); }
+    catch (e) { return ''; }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    // --- Konami code (works with arrow keys + b/a regardless of what's typed) ---
+    konamiProgress.push(e.code);
+    if (konamiProgress.length > KONAMI.length) konamiProgress.shift();
+    if (konamiProgress.length === KONAMI.length && konamiProgress.every((c, i) => c === KONAMI[i])) {
+      konamiProgress = [];
+      music?.unlock();
+      music?.playCue('unlock');
+      emojiBurst(['🏆','💛','✨'], 18);
+      showEggToast('🏆 Best Friend Ending Unlocked 🏆', 3600);
+    }
+
+    // --- typed keyword secrets ---
+    if (e.key && e.key.length === 1 && /[a-zA-Z]/.test(e.key)) {
+      typedBuffer = (typedBuffer + e.key.toLowerCase()).slice(-24);
+
+      const name = friendName();
+
+      if (typedBuffer.includes('naruto')) {
+        typedBuffer = '';
+        music?.playCue('click');
+        ninjaDash();
+        showEggToast('Believe it.');
+      } else if (typedBuffer.includes('onepiece')) {
+        typedBuffer = '';
+        music?.playCue('unlock');
+        emojiBurst(['🏴‍☠️','💰','📦'], 10);
+        showEggToast('Set sail for another cup.');
+      } else if (typedBuffer.includes('frieren') && !frierenActive) {
+        typedBuffer = '';
+        frierenActive = true;
+        const prevMood = music?.current;
+        music?.crossfadeTo('lofi');
+        showEggToast('...I remember you too, you know.');
+        setTimeout(() => {
+          if (prevMood) music?.crossfadeTo(prevMood);
+          frierenActive = false;
+        }, 6000);
+      } else if (typedBuffer.includes('coffee')) {
+        typedBuffer = '';
+        music?.playCue('click');
+        coffeeBeanRain();
+        showEggToast('Coffee mode: activated.');
+      } else if (name && name.length >= 3 && typedBuffer.includes(name)) {
+        typedBuffer = '';
+        music?.playCue('unlock');
+        emojiBurst(['💛','✨'], 8);
+        showEggToast("Hey — yes, this whole thing really was about you.");
+      }
+    }
+  });
+}
+
+/** Wired from Chapter 1: click the receipt's coffee cup 10 times. */
+function wireCoffeeCupClicks(el, { music }) {
+  if (!el) return;
+  let clicks = 0;
+  let unlocked = false;
+  el.style.cursor = 'pointer';
+  el.addEventListener('click', () => {
+    if (unlocked) return;
+    clicks++;
+    if (clicks >= 10) {
+      unlocked = true;
+      music?.playCue('unlock');
+      emojiBurst(['☕','💛'], 10);
+      showEggToast("Okay, okay — you found it. Thanks for being patient with all my terrible jokes.", 3600);
+    }
+  });
+}
+
+// ==== js/chapter1.js ====
+// ============================================================
+// CHAPTER 1 — THE RECEIPT
+// This is your original gate/receipt logic, preserved. The only
+// addition is wiring the "One Last Thing..." button into the
+// chapter engine so it launches Chapter 2 instead of doing nothing.
+//
+// EDIT: replace the three keys below with the real first names,
+// lowercase. "display" is what shows on the page. Everything else
+// can stay as is, or you can tweak "line" to your liking.
+// ============================================================
+
+const REGULARS = {
+  "allie": {
+    display: "Allie",
+    pronoun: "she",
+    showCompanion: true,
+    companionImg: "allie.png",
+    companionCaption: "the corner table regular",
+    drink: "Iced Chai Latte, Vanilla Sweet Cream Cold Foam, Cinnamon",
+    line: "I don't think you knew how much it meant that I remembered your name, because honestly, remembering it back was never the hard part — you made it easy. Your chai, extra cinnamon, was basically a clock I could set my morning by, and somehow you always asked about my week before I got the chance to ask about yours.",
+    avatar: `<svg width="86" height="86" viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="45" cy="45" r="40" fill="#FBEFDD"/>
+      <path d="M19 42c0-17 12-28 26-28s26 11 26 28" fill="#5B3A29"/>
+      <circle cx="16" cy="46" r="8" fill="#5B3A29"/>
+      <circle cx="74" cy="46" r="8" fill="#5B3A29"/>
+      <circle cx="45" cy="48" r="21" fill="#F3D5B5"/>
+      <circle cx="36" cy="48" r="2.6" fill="#2E1F14"/>
+      <circle cx="54" cy="48" r="2.6" fill="#2E1F14"/>
+      <path d="M38 57c2.5 3 9 3 11.5 0" stroke="#2E1F14" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="29" cy="54" r="4.5" fill="#E38B72" opacity=".55"/>
+      <circle cx="61" cy="54" r="4.5" fill="#E38B72" opacity=".55"/>
+    </svg>`
+  },
+  "caden": {
+    display: "Caden",
+    pronoun: "they",
+    showCompanion: true,
+    companionImg: "mango-regular.png",
+    companionCaption: "the mango chai regular",
+    drink: "Iced Mango Cream Chai",
+    line: "I don't think you knew how much it meant that I remembered your name, because honestly, remembering it back was never the hard part — you made it easy. Your mango chai was the easiest order of my whole shift, and you always had something to say that made the rest of it a little lighter.",
+    avatar: `<svg width="86" height="86" viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="45" cy="45" r="40" fill="#FBEFDD"/>
+      <path d="M17 46c-2-22 12-34 28-34s30 12 28 34c-3-6-9-9-14-8 1-6-3-11-8-11s-9 5-8 11c-6-2-12 1-14 8-4-2-9-2-12 0Z" fill="#3F7268"/>
+      <circle cx="45" cy="49" r="21" fill="#F3D5B5"/>
+      <circle cx="36" cy="49" r="2.6" fill="#2E1F14"/>
+      <circle cx="54" cy="49" r="2.6" fill="#2E1F14"/>
+      <path d="M38 58c2.5 3 9 3 11.5 0" stroke="#2E1F14" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="29" cy="55" r="4.5" fill="#3F7268" opacity=".4"/>
+      <circle cx="61" cy="55" r="4.5" fill="#3F7268" opacity=".4"/>
+    </svg>`
+  },
+  "asher": {
+    display: "Asher",
+    pronoun: "they",
+    showCompanion: true,
+    companionImg: "caramel-regular.png",
+    companionCaption: "the caramel ribbon regular",
+    drink: "Caramel Ribbon Crunch Frappuccino",
+    line: "I don't think you knew how much it meant that I remembered your name, because honestly, remembering it back was never the hard part — you made it easy. Your caramel ribbon crunch, no matter how the morning was going, meant you were about to walk in, and that always turned it around.",
+    avatar: `<svg width="86" height="86" viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="45" cy="45" r="40" fill="#FBEFDD"/>
+      <circle cx="45" cy="47" r="21" fill="#F3D5B5"/>
+      <path d="M20 38a25 25 0 0 1 50 0c0 3-2 5-4 5H24c-2 0-4-2-4-5Z" fill="#D8A94E"/>
+      <rect x="18" y="34" width="54" height="8" rx="4" fill="#C9973A"/>
+      <circle cx="36" cy="49" r="2.6" fill="#2E1F14"/>
+      <circle cx="54" cy="49" r="2.6" fill="#2E1F14"/>
+      <path d="M38 58c2.5 3 9 3 11.5 0" stroke="#2E1F14" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="29" cy="55" r="4.5" fill="#D8A94E" opacity=".5"/>
+      <circle cx="61" cy="55" r="4.5" fill="#D8A94E" opacity=".5"/>
+    </svg>`
+  },
+    "srinika": {
+    display: "Srinika",
+    pronoun: "they",
+    showCompanion: true,
+    companionImg: "srinika.png",
+    companionCaption: "the Jovial customer",
+    drink: "Iced Chai Latte & Potato Chive Bakes",
+    line: "I don't think you knew how much it meant that I remembered your name, because honestly, remembering it back was never the hard part — you made it easy. Your iced chai latte and potato chive bakes, no matter how the morning was going, meant you were about to walk in, and that always turned it around.",
+    avatar: `<svg width="86" height="86" viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="45" cy="45" r="40" fill="#FBEFDD"/>
+      <circle cx="45" cy="47" r="21" fill="#F3D5B5"/>
+      <path d="M20 38a25 25 0 0 1 50 0c0 3-2 5-4 5H24c-2 0-4-2-4-5Z" fill="#D8A94E"/>
+      <rect x="18" y="34" width="54" height="8" rx="4" fill="#C9973A"/>
+      <circle cx="36" cy="49" r="2.6" fill="#2E1F14"/>
+      <circle cx="54" cy="49" r="2.6" fill="#2E1F14"/>
+      <path d="M38 58c2.5 3 9 3 11.5 0" stroke="#2E1F14" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="29" cy="55" r="4.5" fill="#D8A94E" opacity=".5"/>
+      <circle cx="61" cy="55" r="4.5" fill="#D8A94E" opacity=".5"/>
+    </svg>`
+  }
+};
+
+function initChapter1({ onContinue, music }) {
+  const gate = document.getElementById('gate');
+  const receipt = document.getElementById('receipt');
+  const form = document.getElementById('gate-form');
+  const input = document.getElementById('name-input');
+  const errorEl = document.getElementById('gate-error');
+  const ambient = document.getElementById('ambient');
+  const oneLastThing = document.getElementById('one-last-thing');
+
+  spawnSparkles(ambient, 18);
+  wireCoffeeCupClicks(document.querySelector('#receipt .cup-wrap'), { music });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    music?.unlock();
+    music?.crossfadeTo('morning');
+
+    const key = input.value.trim().toLowerCase();
+    const person = REGULARS[key];
+
+    if (!person) {
+      errorEl.textContent = "Hmm, that's not a name I've got on file. Try again?";
+      return;
+    }
+
+    errorEl.textContent = '';
+    document.getElementById('greeting').textContent = `Hi ${person.display},`;
+    document.getElementById('order-label').textContent = person.drink;
+    document.getElementById('personal-line').textContent = person.line;
+    document.getElementById('avatar-wrap').innerHTML = person.avatar;
+
+    const companion = document.getElementById('companion');
+    if (person.showCompanion) {
+      const img = document.getElementById('companion-img');
+      img.src = person.companionImg;
+      img.alt = `Illustrated portrait of ${person.display}`;
+      document.getElementById('companion-caption').textContent = person.companionCaption || '';
+      companion.classList.remove('hidden');
+    } else {
+      companion.classList.add('hidden');
+    }
+
+    gate.classList.add('hidden');
+    receipt.classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    document.querySelectorAll('#receipt .reveal').forEach(el => io.observe(el));
+
+    // reveal the story-launch button once the receipt has had time to be read
+    setTimeout(() => oneLastThing.classList.add('show'), 900);
+
+    try { localStorage.setItem('story:name', person.display); } catch (err) {}
+  });
+
+  oneLastThing.querySelector('button').addEventListener('click', () => {
+    music?.playCue('click');
+    onContinue();
+  });
+
+  // subtle 3D tilt for the companion illustration
+  const companionCard = document.getElementById('companion-card');
+  if (companionCard) {
+    companionCard.addEventListener('mousemove', (e) => {
+      const rect = companionCard.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      companionCard.style.transform = `rotate(1.2deg) rotateY(${x * 14}deg) rotateX(${-y * 14}deg)`;
+    });
+    companionCard.addEventListener('mouseleave', () => {
+      companionCard.style.transform = '';
+    });
+  }
+
+  // barcode bars
+  const barcode = document.getElementById('barcode');
+  for (let i = 0; i < 46; i++) {
+    const bar = document.createElement('span');
+    const h = 10 + Math.random() * 24;
+    bar.style.height = h + 'px';
+    bar.style.width = (Math.random() > 0.8 ? 3 : 2) + 'px';
+    barcode.appendChild(bar);
+  }
+
+  // scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  var io = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('in'), i * 60);
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.2 });
+  revealEls.forEach(el => io.observe(el));
+}
+
+// ==== js/chapter10-timeline.js ====
+// ============================================================
+// CHAPTER 10 — TIMELINE
+// A horizontally-scrollable track. As the person scrolls, the
+// gold line fills proportionally and each milestone "lights up"
+// once it's been scrolled past.
+//
+// EDIT: change MILESTONES below to your real timeline.
+// ============================================================
+
+const MILESTONES = [
+  { emoji: '🌅', label: 'Morning One', desc: 'The first order. Just a name and a drink.' },
+  { emoji: '☕', label: 'The Usual', desc: 'It stopped needing to be asked.' },
+  { emoji: '🍫', label: 'Chocolate', desc: 'Given, not requested.' },
+  { emoji: '💬', label: 'That Conversation', desc: 'The one that ran long.' },
+  { emoji: '📺', label: 'Anime Debate', desc: 'Still ongoing, honestly.' },
+  { emoji: '📅', label: 'Today', desc: 'Right here, reading this.' },
+  { emoji: '✨', label: 'Whatever\'s Next', desc: 'To be continued.' },
+];
+
+function initChapter10(container, { onDone }) {
+  const viewport = container.querySelector('.timeline-viewport');
+  const track = container.querySelector('.timeline-track');
+  const fill = container.querySelector('.timeline-line-fill');
+  const continueEl = container.querySelector('.timeline-continue');
+
+  continueEl.classList.remove('show');
+  track.querySelectorAll('.timeline-stop').forEach(el => el.remove());
+
+  MILESTONES.forEach(m => {
+    const stop = document.createElement('div');
+    stop.className = 'timeline-stop';
+    stop.innerHTML = `
+      <span class="timeline-emoji">${m.emoji}</span>
+      <div class="timeline-dot"></div>
+      <span class="timeline-label">${m.label}</span>
+      <span class="timeline-desc">${m.desc}</span>
+    `;
+    track.appendChild(stop);
+  });
+
+  const stops = Array.from(track.querySelectorAll('.timeline-stop'));
+
+  function updateOnScroll() {
+    const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+    const pct = maxScroll > 0 ? (viewport.scrollLeft / maxScroll) * 100 : 100;
+    fill.style.width = pct + '%';
+
+    const viewportRect = viewport.getBoundingClientRect();
+    stops.forEach(stop => {
+      const dotRect = stop.querySelector('.timeline-dot').getBoundingClientRect();
+      const passed = dotRect.left < viewportRect.left + viewportRect.width * 0.65;
+      stop.classList.toggle('lit', passed);
+    });
+
+    if (pct > 92) continueEl.classList.add('show');
+  }
+
+  viewport.addEventListener('scroll', updateOnScroll, { passive: true });
+  updateOnScroll();
+
+  // gentle nudge so it's obvious this scrolls
+  setTimeout(() => {
+    if (viewport.scrollLeft < 10) {
+      viewport.scrollTo({ left: 60, behavior: 'smooth' });
+      setTimeout(() => viewport.scrollTo({ left: 0, behavior: 'smooth' }), 500);
+    }
+  }, 700);
+
+  continueEl.querySelector('button').onclick = () => onDone();
+}
+
+// ==== js/main.js ====
+// ============================================================
+// MAIN (trimmed build — Receipt + Timeline only)
+// ============================================================
+
+const music = new MusicManager();
+engine.setMusicManager(music);
+
+// ---------- HUD (mute / volume) ----------
+const hud = document.getElementById('hud');
+const muteBtn = document.getElementById('hud-mute');
+const volumeSlider = document.getElementById('hud-volume');
+
+muteBtn.addEventListener('click', () => {
+  const muted = music.toggleMute();
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-label', muted ? 'Unmute music' : 'Mute music');
+});
+volumeSlider.addEventListener('input', (e) => {
+  music.setVolume(parseFloat(e.target.value));
+});
+
+// ---------- Chapter 1 — The Receipt ----------
+engine.register('chapter1', {
+  mount: 'chapter1',
+  mood: null, // music starts once the name is submitted (needs a user gesture)
+  label: 'The Receipt',
+});
+
+initChapter1({
+  music,
+  onContinue: async () => {
+    hud.classList.add('show');
+    await engine.goTo('timeline');
+  }
+});
+
+// ---------- Timeline (final) ----------
+engine.register('timeline', {
+  mount: 'chapter10',
+  mood: 'hopeful',
+  label: 'The Timeline',
+  enter: async (section) => {
+    initChapter10(section, {
+      onDone: () => {
+        // nothing follows this — just replace the button with a quiet close.
+        const wrap = section.querySelector('.timeline-continue');
+        wrap.innerHTML = '<p style="font-family:var(--font-mono); font-size:11.5px; letter-spacing:.06em; color:var(--ink-soft);">that\'s everything — for now.</p>';
+      }
+    });
+  }
+});
+
+// ---------- boot ----------
+engine.goTo('chapter1', { skipCurtain: true });
+
+
+</script>
+</body>
+</html>
